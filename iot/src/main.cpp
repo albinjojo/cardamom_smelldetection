@@ -178,7 +178,7 @@ void setup() {
   while (!Serial && (millis() - t) < 5000);
   delay(500);
   
-  Serial.println("\n\n=== BME688 Cardamom vs Mushroom Classifier ===");
+  Serial.println("\n\n=== BME688 Cardamom Box Detector ===");
   Serial.println("\nMode Control:");
   Serial.println("  Type 'D' = Data Collection Mode");
   Serial.println("  Type 'C' = Classification Mode (default)");
@@ -571,7 +571,7 @@ void loop() {
     // ===== CLASSIFICATION MODE =====
     if (currentMode == CLASSIFICATION) {
       // Add sample to classifier
-      bool ready = vocClassifier.addSample(data.gas_resistance);
+      bool ready = vocClassifier.addSample(data.gas_resistance, data.temperature, data.humidity);
       
       // Show warmup progress
       uint8_t warmupPct = vocClassifier.getWarmupProgress();
@@ -592,30 +592,23 @@ void loop() {
       }
       // Make prediction
       else {
-        const char* label;
-
-        // Real-time normal air percentage derived from gas resistance.
-        // 83000 Ω is the clean air baseline from actual collected data (median).
-        // Lower resistance = substance present = lower normal air %.
-        float normalAirPct = constrain((data.gas_resistance / 83000.0f) * 100.0f, 0.0f, 100.0f);
-
-        if (data.gas_resistance >= 49000.0f && data.gas_resistance <= 60000.0f) {
-          label = "Mushroom";
-        } else if (data.gas_resistance > 35000.0f) {
-          label = "Normal Air";
-        } else {
-          int prediction = vocClassifier.predict(nullptr);
-          label          = vocClassifier.getClassName(prediction);
-        }
+        const int prediction = vocClassifier.predict(nullptr);
+        const char* label = vocClassifier.isConfident()
+                                ? vocClassifier.getClassName(prediction)
+                                : "Uncertain";
+        const float confidence = vocClassifier.getConfidence();
+        const float cardamomPct = vocClassifier.getCardamomPercentage();
 
         Serial.print("Class: ");
         Serial.print(label);
-        Serial.print("  |  Normal Air %: ");
-        Serial.print(normalAirPct, 1);
+        Serial.print("  |  Confidence: ");
+        Serial.print(confidence, 1);
+        Serial.print("%  |  Cardamom %: ");
+        Serial.print(cardamomPct, 1);
         Serial.print("%  |  Gas: ");
         Serial.print(data.gas_resistance, 0);
         Serial.println(" Ohm");
-        publishPercentage(label, normalAirPct);
+        publishPercentage(label, confidence);
       }
       
       delay(1000);
