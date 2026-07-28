@@ -31,7 +31,7 @@ Mode currentMode = CLASSIFICATION;  // Start in classification mode
 
 // AWS IoT
 WiFiClientSecure net;
-MQTTClient client(256);
+MQTTClient client(512);
 
 Bme68x bme;
 SdFat sd;
@@ -144,13 +144,24 @@ void connectAWS() {
   }
 }
 
-// ---- Publish percentage to AWS ----
-void publishPercentage(const char* label, float percentage) {
+// ---- Publish one unambiguous Cardamom score to AWS ----
+// `percentage` is retained for backend compatibility, but it now ALWAYS means
+// probability of Cardamom: high = Cardamom, low = Normal air.
+void publishDetection(const char* label, float cardamomPercentage,
+                      float gasResistance, float baselineGasResistance,
+                      float gasRatio, bool inTrainingRange) {
   if (!client.connected()) return;
   JsonDocument doc;
-  doc["label"]      = label;
-  doc["percentage"] = (int)percentage;
-  char buf[128];
+  const int cardamomScore = constrain((int)lroundf(cardamomPercentage), 0, 100);
+  doc["label"] = label;
+  doc["percentage"] = cardamomScore;
+  doc["cardamomScore"] = cardamomScore;
+  doc["gasOhms"] = (uint32_t)lroundf(gasResistance);
+  doc["baselineGasOhms"] = (uint32_t)lroundf(baselineGasResistance);
+  doc["gasRatio"] = roundf(gasRatio * 1000.0f) / 1000.0f;
+  doc["modelVersion"] = CardamomModelV2::MODEL_VERSION;
+  doc["inTrainingRange"] = inTrainingRange;
+  char buf[256];
   serializeJson(doc, buf);
   client.publish(AWS_PUBLISH_TOPIC, buf);
   Serial.print(F("[AWS] Published: "));
@@ -217,7 +228,11 @@ void setup() {
   Serial.println("  Type 'C' = Classification Mode (default)");
   Serial.println("  Type 'S' = Show classifier statistics");
   Serial.println("\nStarting in CLASSIFICATION MODE...");
-  Serial.println("Waiting 30 sample warmup, then predictions begin.");
+  Serial.print("Waiting ");
+  Serial.print(MODEL_WARMUP_SAMPLES);
+  Serial.println(" sample warmup, then predictions begin.");
+  Serial.print("Fast detector model: ");
+  Serial.println(CardamomModelV2::MODEL_VERSION);
   Serial.println("\nCurrent Mode: CLASSIFICATION");
   Serial.println();
   
@@ -549,8 +564,11 @@ void loop() {
   connectAWS();
   client.loop();
 
-  // Check serial input for commands
-  if (Serial.available() > 0) {
+  // Check serial input only in an explicitly enabled developer build. Drain
+  // stray bytes in production so USB noise cannot change detector mode.
+  if (!DetectorConfig::ENABLE_RUNTIME_COMMANDS) {
+    while (Serial.available() > 0) Serial.read();
+  } else if (Serial.available() > 0) {
     char cmd = Serial.read();
     
     // Mode switching
@@ -566,7 +584,9 @@ void loop() {
       currentMode = CLASSIFICATION;
       vocClassifier.reset();  // Reset warmup and buffer
       Serial.println("\n*** MODE: CLASSIFICATION (AI) ***");
-      Serial.println("*** Sensor warmup: 30 samples (30 seconds) ***\n");
+      Serial.print("*** Sensor warmup: ");
+      Serial.print(MODEL_WARMUP_SAMPLES);
+      Serial.println(" samples ***\n");
       while (Serial.available()) Serial.read();
       return;
     }
@@ -625,7 +645,9 @@ void loop() {
       else if (!ready) {
         Serial.print("[Filling buffer ");
         Serial.print(vocClassifier.getBufferCount());
-        Serial.print("/10] Gas: ");
+        Serial.print("/");
+        Serial.print(WINDOW_SIZE);
+        Serial.print("] Gas: ");
         Serial.print(data.gas_resistance, 0);
         Serial.println(" Ω");
       }
@@ -635,30 +657,31 @@ void loop() {
         // Binary detector: always report the model's winning class.
         // The confidence value still tells the user how strong that result is.
         const char* label = vocClassifier.getClassName(prediction);
-        const float confidence = vocClassifier.getConfidence();
         const float cardamomPct = vocClassifier.getCardamomPercentage();
         Serial.print("Class: ");
         Serial.print(label);
-        Serial.print("  |  Confidence: ");
-        Serial.print(confidence, 1);
-        Serial.print("%  |  Cardamom %: ");
+        Serial.print("  |  Cardamom score: ");
         Serial.print(cardamomPct, 1);
         Serial.print("%  |  Gas: ");
         Serial.print(data.gas_resistance, 0);
-        Serial.println(" Ohm");
+        Serial.print(" Ohm  |  Ratio: ");
+        Serial.println(vocClassifier.getLastGasRatio(), 3);
         if (String(label) == "Cardamom") {
-          Serial.print("RESULT: CARDAMOM DETECTED | Confidence: ");
-          Serial.print(confidence, 1);
+          Serial.print("RESULT: CARDAMOM DETECTED | Cardamom score: ");
+          Serial.print(cardamomPct, 1);
           Serial.println("%");
         } else if (String(label) == "Normal air") {
-          Serial.print("RESULT: CLEAN AIR | Confidence: ");
-          Serial.print(confidence, 1);
+          Serial.print("RESULT: NORMAL AIR | Cardamom score: ");
+          Serial.print(cardamomPct, 1);
           Serial.println("%");
         }
-        publishPercentage(label, confidence);
+        publishDetection(label, cardamomPct, data.gas_resistance,
+                         vocClassifier.getBaselineGasOhms(),
+                         vocClassifier.getLastGasRatio(),
+                         vocClassifier.isInTrainingRange());
       }
       
-      delay(1000);
+      delay(DetectorConfig::SAMPLE_INTERVAL_MS);
       return;  // Skip data collection logic
     }
     

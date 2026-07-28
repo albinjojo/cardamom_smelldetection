@@ -2,8 +2,9 @@
 
 #include <Arduino.h>
 #include <math.h>
+#include "detector_config.h"
 
-constexpr uint8_t WINDOW_SIZE = 10;
+constexpr uint8_t WINDOW_SIZE = DetectorConfig::FEATURE_WINDOW_SAMPLES;
 constexpr uint8_t FEATURE_COUNT = 14;
 
 class SensorWindow {
@@ -91,7 +92,8 @@ class SensorWindow {
       while (j >= 0 && copy[j] > item) { copy[j + 1] = copy[j]; --j; }
       copy[j + 1] = item;
     }
-    return (copy[4] + copy[5]) * 0.5f;
+    if (WINDOW_SIZE % 2 == 1) return copy[WINDOW_SIZE / 2];
+    return (copy[WINDOW_SIZE / 2 - 1] + copy[WINDOW_SIZE / 2]) * 0.5f;
   }
 
   static float skewness(const float* values, float average, float deviation) {
@@ -115,9 +117,14 @@ class SensorWindow {
   }
 
   static float linearSlope(const float* values) {
-    constexpr float denominator = 825.0f;  // n*sum(x^2) - sum(x)^2 for n=10
-    float sumY = 0.0f, sumXY = 0.0f;
-    for (uint8_t i = 0; i < WINDOW_SIZE; ++i) { sumY += values[i]; sumXY += i * values[i]; }
-    return (WINDOW_SIZE * sumXY - 45.0f * sumY) / denominator;
+    float sumX = 0.0f, sumXX = 0.0f, sumY = 0.0f, sumXY = 0.0f;
+    for (uint8_t i = 0; i < WINDOW_SIZE; ++i) {
+      sumX += i;
+      sumXX += i * i;
+      sumY += values[i];
+      sumXY += i * values[i];
+    }
+    const float denominator = WINDOW_SIZE * sumXX - sumX * sumX;
+    return denominator == 0.0f ? 0.0f : (WINDOW_SIZE * sumXY - sumX * sumY) / denominator;
   }
 };
