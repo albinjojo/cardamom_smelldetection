@@ -1,0 +1,21 @@
+{
+  "model_version": "fast_v2_1_relative_s01_prototype",
+  "window_size": 5,
+  "training_step": 1,
+  "runtime_warmup_samples": 30,
+  "baseline_tail_samples": 10,
+  "gas_normalization": "paired_normal_air_median",
+  "cardamom_on_threshold": 60.0,
+  "cardamom_off_threshold": 40.0,
+  "minimum_sessions_per_class": 5,
+  "model_features": [
+    "gas_mean",
+    "gas_median",
+    "gas_std",
+    "gas_min",
+    "gas_max",
+    "gas_range",
+    "gas_cv",
+    "gas_slope"
+  ]
+}

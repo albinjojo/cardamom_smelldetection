@@ -1,0 +1,120 @@
+{
+  "model_version": "fast_v2_1_relative_s01_prototype",
+  "status": "PROTOTYPE_NEEDS_MORE_SESSIONS",
+  "validation_method": "chronological same-session prototype; NOT deployment validation",
+  "session_counts": {
+    "Cardamom": 1,
+    "Normal air": 1
+  },
+  "window_size": 5,
+  "training_step": 1,
+  "model_features": [
+    "gas_mean",
+    "gas_median",
+    "gas_std",
+    "gas_min",
+    "gas_max",
+    "gas_range",
+    "gas_cv",
+    "gas_slope"
+  ],
+  "gas_normalization": "paired_normal_air_median",
+  "paired_normal_baselines_ohms": {
+    "1": 170100.0
+  },
+  "validation": {
+    "samples": 64,
+    "accuracy": 1.0,
+    "balanced_accuracy": 1.0,
+    "log_loss": 0.005909972238611665,
+    "confusion_matrix_labels": [
+      "Normal air",
+      "Cardamom"
+    ],
+    "confusion_matrix": [
+      [
+        32,
+        0
+      ],
+      [
+        0,
+        32
+      ]
+    ],
+    "report": {
+      "Normal air": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 32.0
+      },
+      "Cardamom": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 32.0
+      },
+      "accuracy": 1.0,
+      "macro avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 64.0
+      },
+      "weighted avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 64.0
+      }
+    }
+  },
+  "test": {
+    "samples": 65,
+    "accuracy": 1.0,
+    "balanced_accuracy": 1.0,
+    "log_loss": 0.005800111772801341,
+    "confusion_matrix_labels": [
+      "Normal air",
+      "Cardamom"
+    ],
+    "confusion_matrix": [
+      [
+        32,
+        0
+      ],
+      [
+        0,
+        33
+      ]
+    ],
+    "report": {
+      "Normal air": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 32.0
+      },
+      "Cardamom": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 33.0
+      },
+      "accuracy": 1.0,
+      "macro avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 65.0
+      },
+      "weighted avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 65.0
+      }
+    }
+  },
+  "warning": "Collect at least 5 independent sessions per class."
+}

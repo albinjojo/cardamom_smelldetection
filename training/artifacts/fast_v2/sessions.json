@@ -1,0 +1,16 @@
+[
+  {
+    "label": "Cardamom",
+    "session_id": "cardamom_session01",
+    "path": "data\\raw\\cardamom\\cardamom_session01.bmerawdata",
+    "samples": 182,
+    "pairedNormalBaselineOhms": 170100.0
+  },
+  {
+    "label": "Normal air",
+    "session_id": "normal_air_session01",
+    "path": "data\\raw\\normal_air\\normal_air_session01.bmerawdata",
+    "samples": 180,
+    "pairedNormalBaselineOhms": 170100.0
+  }
+]
