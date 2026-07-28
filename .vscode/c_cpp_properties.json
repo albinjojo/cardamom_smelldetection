@@ -1,0 +1,30 @@
+{
+  "configurations": [
+    {
+      "name": "ESP32 PlatformIO",
+      "compilerPath": "C:/Users/ASUS/.platformio/packages/toolchain-xtensa-esp32/bin/xtensa-esp32-elf-gcc.exe",
+      "includePath": [
+        "${workspaceFolder}/iot/include",
+        "${workspaceFolder}/iot/src",
+        "${workspaceFolder}/iot/.pio/libdeps/esp32dev/**",
+        "C:/Users/ASUS/.platformio/packages/framework-arduinoespressif32/cores/esp32",
+        "C:/Users/ASUS/.platformio/packages/framework-arduinoespressif32/variants/esp32",
+        "C:/Users/ASUS/.platformio/packages/framework-arduinoespressif32/libraries/**",
+        "C:/Users/ASUS/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32/include/**",
+        "C:/Users/ASUS/.platformio/packages/toolchain-xtensa-esp32/xtensa-esp32-elf/include/**",
+        "C:/Users/ASUS/.platformio/packages/toolchain-xtensa-esp32/lib/gcc/xtensa-esp32-elf/8.4.0/include/**"
+      ],
+      "defines": [
+        "PLATFORMIO=60119",
+        "ARDUINO=10812",
+        "ARDUINO_ARCH_ESP32",
+        "ESP32",
+        "ARDUINO_ESP32_DEV"
+      ],
+      "cStandard": "gnu99",
+      "cppStandard": "gnu++11",
+      "intelliSenseMode": "gcc-x64"
+    }
+  ],
+  "version": 4
+}

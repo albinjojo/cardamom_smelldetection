@@ -48,6 +48,38 @@ char seedPowerOnOff[20];
 uint32_t fileCounter = 0;
 bool sdCardAvailable = false;  // Track if SD card is available
 
+// Print a safe diagnostic without exposing the Wi-Fi password or AWS credentials.
+// It runs only after a failed connection attempt, so it does not affect sensing.
+void reportWiFiFailure() {
+  const wl_status_t status = WiFi.status();
+  if (status == WL_NO_SSID_AVAIL) {
+    Serial.println(F("[WiFi] Configured network was not found."));
+  } else if (status == WL_CONNECT_FAILED) {
+    Serial.println(F("[WiFi] Connection was rejected (check the Wi-Fi password/security)."));
+  } else if (status == WL_CONNECTION_LOST) {
+    Serial.println(F("[WiFi] Connection was lost."));
+  } else {
+    Serial.print(F("[WiFi] Connection did not complete. Status code: "));
+    Serial.println(static_cast<int>(status));
+  }
+
+  Serial.println(F("[WiFi] Checking whether the configured network is visible..."));
+  const int networkCount = WiFi.scanNetworks();
+  bool configuredNetworkFound = false;
+  for (int i = 0; i < networkCount; ++i) {
+    if (WiFi.SSID(i) == WIFI_SSID) {
+      configuredNetworkFound = true;
+      break;
+    }
+  }
+  if (configuredNetworkFound) {
+    Serial.println(F("[WiFi] Network is visible. It must be a 2.4 GHz network; then recheck its password."));
+  } else {
+    Serial.println(F("[WiFi] Network is NOT visible. Turn on the configured 2.4 GHz Wi-Fi/hotspot or change secrets.h."));
+  }
+  WiFi.scanDelete();
+}
+
 // ---- WiFi connect (non-blocking) ----
 void wificonnect() {
   static unsigned long lastAttempt = 0;
@@ -64,6 +96,7 @@ void wificonnect() {
   if (connecting) {
     if (millis() - connectStart > 30000) {
       Serial.println(F("WiFi timeout - retrying in 10s"));
+      reportWiFiFailure();
       WiFi.disconnect();
       connecting = false;
       lastAttempt = millis();
@@ -114,7 +147,7 @@ void connectAWS() {
 // ---- Publish percentage to AWS ----
 void publishPercentage(const char* label, float percentage) {
   if (!client.connected()) return;
-  StaticJsonDocument<128> doc;
+  JsonDocument doc;
   doc["label"]      = label;
   doc["percentage"] = (int)percentage;
   char buf[128];
@@ -220,6 +253,7 @@ void setup() {
     else Serial.println(F(" failed (will retry in loop)"));
   } else {
     Serial.println(F(" failed (will retry in loop)"));
+    reportWiFiFailure();
   }
   
   // Initialize button if enabled
@@ -502,6 +536,9 @@ void setup() {
 }
 
 uint32_t sampleNumber = 0;
+// Counts only rows written to the current data-collection session.  Keep this
+// separate from sampleNumber, which also advances while classification runs.
+uint32_t dataCollectionSampleNumber = 0;
 String dataBuffer = "";
 bool lastButtonState = HIGH;
 unsigned long lastButtonPress = 0;
@@ -519,6 +556,8 @@ void loop() {
     // Mode switching
     if (cmd == 'D' || cmd == 'd') {
       currentMode = DATA_COLLECTION;
+      dataCollectionSampleNumber = 0;
+      dataBuffer = "";
       Serial.println("\n*** MODE: DATA COLLECTION ***\n");
       while (Serial.available()) Serial.read();
       return;
@@ -593,12 +632,11 @@ void loop() {
       // Make prediction
       else {
         const int prediction = vocClassifier.predict(nullptr);
-        const char* label = vocClassifier.isConfident()
-                                ? vocClassifier.getClassName(prediction)
-                                : "Uncertain";
+        // Binary detector: always report the model's winning class.
+        // The confidence value still tells the user how strong that result is.
+        const char* label = vocClassifier.getClassName(prediction);
         const float confidence = vocClassifier.getConfidence();
         const float cardamomPct = vocClassifier.getCardamomPercentage();
-
         Serial.print("Class: ");
         Serial.print(label);
         Serial.print("  |  Confidence: ");
@@ -608,6 +646,15 @@ void loop() {
         Serial.print("%  |  Gas: ");
         Serial.print(data.gas_resistance, 0);
         Serial.println(" Ohm");
+        if (String(label) == "Cardamom") {
+          Serial.print("RESULT: CARDAMOM DETECTED | Confidence: ");
+          Serial.print(confidence, 1);
+          Serial.println("%");
+        } else if (String(label) == "Normal air") {
+          Serial.print("RESULT: CLEAN AIR | Confidence: ");
+          Serial.print(confidence, 1);
+          Serial.println("%");
+        }
         publishPercentage(label, confidence);
       }
       
@@ -616,6 +663,7 @@ void loop() {
     }
     
     // ===== DATA COLLECTION MODE =====
+    dataCollectionSampleNumber++;
     // Display on serial
     Serial.print(millis()/1000);
     Serial.print("s | ");
@@ -631,7 +679,7 @@ void loop() {
     
     // Build data row string (official format: each value on separate line with 4 tabs)
     String dataRow = "";
-    if (sampleNumber > 1) {
+    if (dataCollectionSampleNumber > 1) {
       dataRow += ",\n";
     }
     dataRow += "\t\t\t[\n\t\t\t\t";
@@ -665,7 +713,7 @@ void loop() {
     dataBuffer += dataRow;
     
     // Write to file every 10 samples (only if SD available)
-    if (sdCardAvailable && sampleNumber % 10 == 0) {
+    if (sdCardAvailable && dataCollectionSampleNumber % 10 == 0) {
       if (!logFile.open(fileName, O_RDWR)) {
         Serial.println("ERROR: Failed to open log file!");
         return;

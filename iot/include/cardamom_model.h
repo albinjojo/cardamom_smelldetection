@@ -11,12 +11,17 @@ constexpr const char* CLASS_ZERO = "Cardamom";
 constexpr const char* CLASS_ONE = "Normal air";
 // Feature order: gas_mean, gas_median, gas_std, gas_min, gas_max, gas_range, gas_cv, gas_skew, gas_kurtosis, gas_slope
 static const uint8_t FEATURE_INDEX[MODEL_FEATURE_COUNT] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
-static const float MEAN[MODEL_FEATURE_COUNT] = {55751.148f, 55750.3413f, 116.750322f, 55568.5184f, 55927.0374f, 358.519023f, 0.00195069511f, -0.0670656758f, -0.743080009f, 4.42994492f};
-static const float SCALE[MODEL_FEATURE_COUNT] = {31928.4171f, 31926.5475f, 123.312205f, 31813.5072f, 32043.1527f, 380.702597f, 0.00148615366f, 0.644887275f, 0.652235801f, 47.250826f};
-static const float COEFFICIENT[MODEL_FEATURE_COUNT] = {1.01301921f, 1.01302491f, 0.40590889f, 1.0142967f, 1.01185334f, 0.406185162f, -0.0782559673f, 0.0340712498f, -0.0331106814f, 0.0366540664f};
-static const float LOW_BOUND[MODEL_FEATURE_COUNT] = {21043.0551f, 21041.6393f, 16.1622743f, 20984.9081f, 21096.5582f, 49.2621149f, 0.000517426773f, -1.34902538f, -1.68994628f, -182.216971f};
-static const float HIGH_BOUND[MODEL_FEATURE_COUNT] = {88416.3198f, 88420.2851f, 611.90321f, 88200.8251f, 88752.1412f, 1912.83941f, 0.00768051791f, 1.3353147f, 0.972728913f, 101.788519f};
-constexpr float INTERCEPT = 0.229387842f;
+static const float MEAN[MODEL_FEATURE_COUNT] = {117521.5f, 117499.375f, 388.806874f, 116890.75f, 118157.65f, 1266.9f, 0.00375068324f, 0.0420797802f, -0.70148404f, 35.2987879f};
+static const float SCALE[MODEL_FEATURE_COUNT] = {51246.1787f, 51206.6318f, 104.949191f, 51161.2454f, 51426.1564f, 387.847767f, 0.00128865253f, 0.553321326f, 0.719892431f, 60.2835949f};
+static const float COEFFICIENT[MODEL_FEATURE_COUNT] = {0.62063031f, 0.62072178f, 0.362461021f, 0.620913921f, 0.620252956f, 0.336461947f, -0.525066999f, 0.215018214f, 0.023588851f, 0.0244687187f};
+static const float LOW_BOUND[MODEL_FEATURE_COUNT] = {64744.913f, 64791.06f, 212.606359f, 64413.74f, 65041.12f, 620.54f, 0.00203553003f, -1.32680724f, -1.57760331f, -77.2298182f};
+static const float HIGH_BOUND[MODEL_FEATURE_COUNT] = {170432.424f, 170337.945f, 612.92587f, 169971.56f, 170952.0f, 1990.41f, 0.00599750647f, 0.970149281f, 1.32738302f, 130.369879f};
+constexpr uint8_t GAS_MEAN_INDEX = 0;
+constexpr float CLASS_ZERO_GAS_MEAN_LOW = 59372.336f;
+constexpr float CLASS_ZERO_GAS_MEAN_HIGH = 74169.264f;
+constexpr float CLASS_ONE_GAS_MEAN_LOW = 152642.548f;
+constexpr float CLASS_ONE_GAS_MEAN_HIGH = 184901.252f;
+constexpr float INTERCEPT = 0.0155160394f;
 
 struct Result {
   uint8_t classIndex;  // 0 = CLASS_ZERO; 1 = CLASS_ONE
@@ -30,6 +35,13 @@ inline bool isInTrainingRange(const float* allFeatures) {
     if (value < LOW_BOUND[i] || value > HIGH_BOUND[i]) return false;
   }
   return true;
+}
+
+inline bool isInPredictedClassGasRange(uint8_t classIndex, const float* allFeatures) {
+  const float gasMean = allFeatures[GAS_MEAN_INDEX];
+  if (classIndex == 0) return gasMean >= CLASS_ZERO_GAS_MEAN_LOW && gasMean <= CLASS_ZERO_GAS_MEAN_HIGH;
+  if (classIndex == 1) return gasMean >= CLASS_ONE_GAS_MEAN_LOW && gasMean <= CLASS_ONE_GAS_MEAN_HIGH;
+  return false;
 }
 
 inline Result predict(const float* allFeatures) {

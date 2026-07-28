@@ -1,16 +1,16 @@
 {
-  "status": "PROVISIONAL",
+  "status": "PROTOTYPE_SESSION_01",
   "validation": {
     "logistic_regression": {
       "accuracy": 1.0,
       "confusion_matrix": [
         [
-          15,
+          4,
           0
         ],
         [
           0,
-          14
+          4
         ]
       ],
       "report": {
@@ -18,26 +18,26 @@
           "precision": 1.0,
           "recall": 1.0,
           "f1-score": 1.0,
-          "support": 14.0
+          "support": 4.0
         },
         "Normal air": {
           "precision": 1.0,
           "recall": 1.0,
           "f1-score": 1.0,
-          "support": 15.0
+          "support": 4.0
         },
         "accuracy": 1.0,
         "macro avg": {
           "precision": 1.0,
           "recall": 1.0,
           "f1-score": 1.0,
-          "support": 29.0
+          "support": 8.0
         },
         "weighted avg": {
           "precision": 1.0,
           "recall": 1.0,
           "f1-score": 1.0,
-          "support": 29.0
+          "support": 8.0
         }
       }
     },
@@ -45,12 +45,12 @@
       "accuracy": 1.0,
       "confusion_matrix": [
         [
-          15,
+          4,
           0
         ],
         [
           0,
-          14
+          4
         ]
       ],
       "report": {
@@ -58,26 +58,26 @@
           "precision": 1.0,
           "recall": 1.0,
           "f1-score": 1.0,
-          "support": 14.0
+          "support": 4.0
         },
         "Normal air": {
           "precision": 1.0,
           "recall": 1.0,
           "f1-score": 1.0,
-          "support": 15.0
+          "support": 4.0
         },
         "accuracy": 1.0,
         "macro avg": {
           "precision": 1.0,
           "recall": 1.0,
           "f1-score": 1.0,
-          "support": 29.0
+          "support": 8.0
         },
         "weighted avg": {
           "precision": 1.0,
           "recall": 1.0,
           "f1-score": 1.0,
-          "support": 29.0
+          "support": 8.0
         }
       }
     },
@@ -85,12 +85,12 @@
       "accuracy": 1.0,
       "confusion_matrix": [
         [
-          15,
+          4,
           0
         ],
         [
           0,
-          14
+          4
         ]
       ],
       "report": {
@@ -98,26 +98,26 @@
           "precision": 1.0,
           "recall": 1.0,
           "f1-score": 1.0,
-          "support": 14.0
+          "support": 4.0
         },
         "Normal air": {
           "precision": 1.0,
           "recall": 1.0,
           "f1-score": 1.0,
-          "support": 15.0
+          "support": 4.0
         },
         "accuracy": 1.0,
         "macro avg": {
           "precision": 1.0,
           "recall": 1.0,
           "f1-score": 1.0,
-          "support": 29.0
+          "support": 8.0
         },
         "weighted avg": {
           "precision": 1.0,
           "recall": 1.0,
           "f1-score": 1.0,
-          "support": 29.0
+          "support": 8.0
         }
       }
     }
@@ -127,12 +127,12 @@
     "accuracy": 1.0,
     "confusion_matrix": [
       [
-        15,
+        4,
         0
       ],
       [
         0,
-        15
+        4
       ]
     ],
     "report": {
@@ -140,26 +140,26 @@
         "precision": 1.0,
         "recall": 1.0,
         "f1-score": 1.0,
-        "support": 15.0
+        "support": 4.0
       },
       "Normal air": {
         "precision": 1.0,
         "recall": 1.0,
         "f1-score": 1.0,
-        "support": 15.0
+        "support": 4.0
       },
       "accuracy": 1.0,
       "macro avg": {
         "precision": 1.0,
         "recall": 1.0,
         "f1-score": 1.0,
-        "support": 30.0
+        "support": 8.0
       },
       "weighted avg": {
         "precision": 1.0,
         "recall": 1.0,
         "f1-score": 1.0,
-        "support": 30.0
+        "support": 8.0
       }
     }
   }

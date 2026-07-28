@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a provisional Cardamom-vs-Air baseline from the legacy recordings.
+"""Create a session-01 Cardamom-vs-Air prototype from fresh paired recordings.
 
 This is intentionally separate from the final session-aware trainer.  It uses
 chronological non-overlapping windows from one recording per class and must
@@ -22,10 +22,11 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 DATA_DIR = Path(__file__).parent.parent / "data"
-FILES = {"Cardamom": "cardamom1.bmerawdata", "Normal air": "clean_air.bmerawdata"}
+FILES = {"Cardamom": "cardamom_box_session01.bmerawdata", "Normal air": "normal_air_session01.bmerawdata"}
 WINDOW = 10
 STEP = 10  # non-overlapping windows: reduces leakage within this provisional baseline
-WARMUP = 30
+# The converter already removed the unstable pre-recording period.
+WARMUP = 0
 ALL_FEATURES = ("gas_mean", "gas_median", "gas_std", "gas_min", "gas_max", "gas_range", "gas_cv",
                 "gas_skew", "gas_kurtosis", "gas_slope", "temp_mean", "temp_std", "humidity_mean", "humidity_std")
 # With only one old session per class, temperature and humidity are collection-session
@@ -42,7 +43,8 @@ def load(path: Path, label: str) -> pd.DataFrame:
                           "humidity": [row[6] for row in rows], "gas": [row[7] for row in rows]})
     frame = frame.apply(pd.to_numeric, errors="coerce").iloc[WARMUP:].dropna()
     frame = frame[(frame.gas > 0) & (frame.gas < 6_000_000)].copy()
-    # Convert every recording to an equivalent 1-second time grid. The Air recording was captured at ~3 seconds.
+    # Fresh recordings are one-second samples; normalization also bridges any
+    # occasional dropped serial-monitor line.
     target_time = np.arange(frame.time.iloc[0], frame.time.iloc[-1] + 1, 1000.0)
     regular = pd.DataFrame({"time": target_time})
     for column in ("gas", "temp", "humidity"):
@@ -116,10 +118,20 @@ def main() -> int:
                 feature: {"low": float(train[feature].quantile(0.01)), "high": float(train[feature].quantile(0.99))}
                 for feature in MODEL_FEATURES
             },
+            # A binary classifier must always choose one of its two classes.
+            # Keep class-specific gas-mean ranges so firmware can flag the
+            # unobserved gap between them as Uncertain instead of extrapolating.
+            "class_gas_mean_bounds": {
+                label: {
+                    "low": float(group["gas_mean"].min()),
+                    "high": float(group["gas_mean"].max()),
+                }
+                for label, group in table.groupby("label")
+            },
             "labels": ("Normal air", "Cardamom"),
-            "status": "PROVISIONAL: one legacy recording per class; not deployment validated",
+            "status": "PROTOTYPE: one fresh paired session per class; not deployment validated",
         }, handle)
-    (output / "baseline_report.json").write_text(json.dumps({"status": "PROVISIONAL", "validation": results,
+    (output / "baseline_report.json").write_text(json.dumps({"status": "PROTOTYPE_SESSION_01", "validation": results,
         "selected_model": winner, "chronological_test": final}, indent=2), encoding="utf-8")
     print("PROVISIONAL BASELINE ONLY — collect multi-session data before deployment.")
     print("Selected:", winner)

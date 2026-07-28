@@ -28,8 +28,9 @@ class VOCClassifier {
     float features[FEATURE_COUNT];
     window_.extract(features);
     const uint32_t started = micros();
-    inTrainingRange_ = CardamomModel::isInTrainingRange(features);
     lastResult_ = CardamomModel::predict(features);
+    inTrainingRange_ = CardamomModel::isInTrainingRange(features) &&
+                       CardamomModel::isInPredictedClassGasRange(lastResult_.classIndex, features);
     const uint32_t elapsed = micros() - started;
     totalInferenceMicros_ += elapsed;
     ++predictionCount_;

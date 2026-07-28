@@ -1,0 +1,6 @@
+{
+  "C_Cpp.default.compilerPath": "C:/Users/ASUS/.platformio/packages/toolchain-xtensa-esp32/bin/xtensa-esp32-elf-gcc.exe",
+  "C_Cpp.default.cStandard": "gnu99",
+  "C_Cpp.default.cppStandard": "gnu++11",
+  "C_Cpp.intelliSenseEngine": "default"
+}
